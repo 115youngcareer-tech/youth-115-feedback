@@ -35,6 +35,11 @@ body { font-family: 'Noto Sans TC', sans-serif; background-color: #f3f4f6; -webk
 @keyframes zoomIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
 .modal-overlay { transition: opacity 0.3s ease; }
 .modal-content { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease; }
+/* 四個區塊合併為一頁 */
+body:not(.sent) #step-1, body:not(.sent) #step-2, body:not(.sent) #step-3, body:not(.sent) #step-4 { display: block; }
+#step-1, #step-2, #step-3 { margin-bottom: 3rem; }
+#progress, #prev { display: none; }
+#nav { justify-content: center; }
 </style>
 </head>
 <body class="pb-10 antialiased">
@@ -164,7 +169,7 @@ body { font-family: 'Noto Sans TC', sans-serif; background-color: #f3f4f6; -webk
 
     <div id="nav" class="bg-slate-50/80 p-6 flex justify-between border-t border-slate-100">
       <button type="button" id="prev" class="font-black text-slate-400 opacity-0 px-8 py-4 transition-all hover:text-slate-600">上一步</button>
-      <button type="button" id="next" class="px-12 py-4 bg-blue-600 text-white font-black rounded-2xl shadow-xl transition-all transform active:scale-[0.95]">下一步</button>
+      <button type="button" id="next" class="px-12 py-4 bg-blue-600 text-white font-black rounded-2xl shadow-xl transition-all transform active:scale-[0.95]">確認提交</button>
     </div>
   </div>
 </div>
@@ -300,7 +305,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('prev').style.opacity = currentStep === 1 ? '0' : '1';
     document.getElementById('prev').disabled = currentStep === 1;
-    document.getElementById('next').textContent = currentStep === 4 ? '確認提交' : '下一步';
+    document.getElementById('next').textContent = '確認提交';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -332,16 +337,19 @@ document.addEventListener('DOMContentLoaded', () => {
     return null;
   }
 
+  // 一次檢查所有區塊，有缺漏就捲到該處
   document.getElementById('next').onclick = () => {
-    const err = validateStep();
-    if (err) { alert(err); return; }
-    if (currentStep < 4) {
-      currentStep++;
-      updateUI();
-    } else {
-      submitForm();
+    for (currentStep = 1; currentStep <= 4; currentStep++) {
+      const err = validateStep();
+      if (err) {
+        alert(err);
+        document.getElementById(`step-${currentStep}`).scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
     }
+    submitForm();
   };
+
   document.getElementById('prev').onclick = () => {
     if (currentStep > 1) {
       currentStep--;
@@ -399,6 +407,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.step-content').forEach(s => s.classList.remove('active'));
         document.getElementById('step-success').classList.add('active');
         document.getElementById('nav').style.display = 'none';
+        document.body.classList.add('sent');
+        window.scrollTo(0, 0);
       })
       .withFailureHandler(err => fail(err.message))
       .processForm(payload);
@@ -422,6 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 返回首頁：不重新載入網頁，清空上一位的資料（保留活動類別與日期）
   document.getElementById('restart').onclick = () => {
+    document.body.classList.remove('sent');
     ['i-school', 'i-department', 'i-grade', 'i-q1', 'i-q2', 'i-industry-other', 'input-phone', 'input-email']
       .forEach(id => document.getElementById(id).value = '');
     document.getElementById('i-edu').selectedIndex = 0;
